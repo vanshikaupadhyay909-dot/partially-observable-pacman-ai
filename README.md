@@ -1,138 +1,120 @@
 # Partially Observable Pac-Man AI Agent
 
-An intelligent Pac-Man simulation and AI research platform powered by a **Partially Observable AI Agent** using **Bayesian belief-state tracking**, **risk-aware A\* pathfinding**, **autonomous decision-making**, and an optional **Q-learning reinforcement learning policy**.
+An intelligent Pac-Man game and AI research platform powered by a **Partially Observable AI Agent** using **POMDP concepts**, **Bayesian belief-state tracking**, **autonomous pathfinding**, **ghost prediction**, and **intelligent decision-making**.
 
 ---
 
 ## Project Overview
 
-In classical Pac-Man AI demos, agents often cheat by reading the global coordinates of every ghost and wall on the map. In contrast, this project models Pac-Man as a **Partially Observable Markov Decision Process (POMDP)** agent operating under strict perceptual constraints:
+A **Partially Observable AI Agent** operates in an environment where it cannot see the complete game state at once. Unlike full-information Pac-Man bots that read exact global ghost coordinates, this agent perceives only a local neighborhood around Pac-Man bounded by a limited vision radius and wall line-of-sight (LOS) occlusion.
 
-- The agent only perceives tiles, pellets, walls, and ghosts inside a **limited observation radius** (`4` tiles by default) with **wall line-of-sight (LOS) occlusion**.
-- Hidden ghosts outside the visible field of view are **never exposed** to the AI agent.
-- The agent incrementally builds an internal memory of explored cells, known walls, and observed pellets, maintains **Bayesian probability grids** over unseen ghost locations, and computes safe, adaptive routes in real time.
+To play effectively under incomplete information, the agent:
+- Maintains an incremental memory of explored corridors, walls, and observed pellets.
+- Tracks probability distributions (**belief states**) over where hidden ghosts may be located.
+- Uses **Bayesian inference** to update those belief states whenever new observations arrive.
+- Plans risk-aware **A\* routes** toward pellets and unexplored frontiers while avoiding high-danger corridors.
 
 ---
 
-## Features
+## Key Features
 
-- **Autonomous Pac-Man Gameplay**: Plays complete games independently from spawn to victory or game-over.
-- **Strict Partial Observability**: Sensor isolation ensures only visible cells and visible ghosts inside the active FOV reach the agent.
-- **Limited Vision System**: Configurable Manhattan vision radius (`2–7` tiles) with raycast Line-of-Sight wall occlusion.
-- **Bayesian Belief-State Estimation**: Hidden Markov Model (HMM) forward filtering (`prediction + negative/positive observation likelihood`) across all 4 ghosts.
-- **Hidden Ghost Position Prediction**: Diffused short-horizon danger maps and Maximum A Posteriori (MAP) estimated coordinates with live confidence percentages.
-- **Risk-Aware A\* Pathfinding**: Multi-goal A\* over discovered paths and frontier cells minimizing `steps + danger_weight * belief_danger[r, c]`, plus escape-corridor branching analysis.
-- **Intelligent Decision-Making**: Hierarchical strategy selection across threat evasion, power-pellet counterplay, frightened-ghost hunting, safe pellet collection, and frontier exploration (with optional tabular Q-learning).
-- **Interactive AI Dashboard**: Modern futuristic laboratory interface with multi-page navigation (`Overview`, `Game Simulation`, `AI Brain`, `Belief State`, `Path Planning`, `Performance Analytics`, `Settings`, `About Project`).
-- **Real-Time AI Decision Visualization**: Live 6-stage cognitive pipeline, timestamped decision event log, interactive belief-state heatmap with history scrubber, and animated A\* search/route overlays.
-- **Performance Analytics**: Real session metrics, 4-algorithm comparison benchmarks (`Random`, `A* Only`, `POMDP AI`, `POMDP+QL`), and automated 4-panel Matplotlib exports.
-- **Manual and Autonomous Game Modes**: Seamless live switching between Manual Human Control (`Arrow Keys` / `WASD`) and Autonomous AI Mode, with stereo/mono synthesized arcade sound effects.
+- **Classic Pac-Man Gameplay**: Symmetric 21×21 maze with wraparound tunnels, 204 pellets (including 4 power pellets), 4 distinct ghosts, lives, score tracking, and synthesized retro sound effects.
+- **Autonomous AI Gameplay**: Plays full games independently without accessing hidden ghost positions.
+- **Human-Controlled Gameplay**: Smooth keyboard control (`Arrow Keys` / `WASD`) with live partial-observability visualization.
+- **Partial Observation & Limited Vision**: Configurable vision radius (`2–7` tiles) with raycast Line-of-Sight wall occlusion.
+- **Belief-State Tracking & Bayesian Ghost Estimation**: Per-ghost HMM forward filtering producing diffused danger heatmaps and MAP hidden ghost estimates.
+- **A\* Pathfinding & Intelligent Ghost Avoidance**: Multi-goal risk-aware A\* combined with escape-corridor evaluation and power-pellet counterplay.
+- **Optional Q-Learning Policy**: Modular reinforcement learning layer using belief-derived state features and reward shaping.
+- **AI Decision-Making Dashboard & Real-Time Observation Visualization**: Multi-page futuristic UI (`Overview`, `Game Simulation`, `AI Brain`, `Belief State`, `Path Planning`, `Performance Analytics`, `Settings`, `About Project`).
+- **Performance Analytics**: Real game score, survival statistics, 4-algorithm comparison benchmarks, and 4-panel Matplotlib charts.
 
 ---
 
 ## Technology Stack
 
 - **Python 3.11+**
-- **Pygame** (`pygame>=2.5.0`) — Real-time rendering, multi-page AI lab UI, input handling, and synthesized audio
-- **NumPy** (`numpy>=1.24.0`) — Vectorized Bayesian probability grids, danger maps, and audio waveform synthesis
-- **Matplotlib** (`matplotlib>=3.7.0`) — Automated 4-panel performance analytics chart generation
+- **Pygame** (`pygame>=2.5.0`) — Game loop, multi-page AI dashboard, interactive controls, and stereo/mono audio synthesis
+- **NumPy** (`numpy>=1.24.0`) — Bayesian probability grids, danger-map computations, and waveform synthesis
+- **Matplotlib** (`matplotlib>=3.7.0`) — Automated performance analytics visualization
 
 ---
 
-## Installation Instructions
+## Installation Guide
 
-```bash
+```powershell
 git clone https://github.com/vanshikaupadhyay909-dot/partially-observable-pacman-ai.git
 
 cd partially-observable-pacman-ai
 
 python -m venv venv
-```
 
-**Windows (PowerShell / CMD):**
-
-```powershell
 venv\Scripts\activate
-```
 
-**macOS / Linux:**
-
-```bash
-source venv/bin/activate
-```
-
-**Install dependencies:**
-
-```bash
 pip install -r requirements.txt
-```
 
-**Run the application:**
-
-```bash
 python main.py
 ```
 
-### Additional Launch Options
+### Additional CLI Options
 
-```bash
-# Start directly on the Game Simulation page in AI or Human mode
+```powershell
+# Launch directly into Game Simulation in AI or Human mode
 python main.py --page simulation --mode ai
 python main.py --page simulation --mode human
 
-# Enable Q-Learning with a custom observation radius
+# Enable optional Q-Learning with custom observation radius
 python main.py --mode ai --q-learning --radius 5
 
-# Run a 5-game headless AI benchmark and export Matplotlib graphs
+# Run a 5-game headless AI evaluation benchmark and export Matplotlib graphs
 python main.py --benchmark 5
 ```
 
 ---
 
-## AI Architecture
+## Project Architecture
 
-The agent executes a six-stage partially observable cognitive loop on every decision step:
-
-1. **Environment Observation (`game.py -> _build_observation`)**  
-   Builds an `Observation` containing only tiles within `observation_radius` not occluded by walls. Ghosts outside `visible_cells` are excluded.
-2. **Belief-State Update (`belief_state.py -> BeliefStateTracker`)**  
-   Propagates each ghost's spatial probability grid $b_g(r, c)$ across adjacent non-wall corridors (Markov transition), then applies Bayesian observation likelihoods—collapsing to `1.0` when observed or suppressing visible empty cells (`FALSE_NEGATIVE_RATE`) and renormalizing when unobserved.
-3. **Ghost Position Estimation (`belief_state.py`)**  
-   Computes the combined ghost presence $1 - \prod_g (1 - b_g)$, diffuses 1-step and 2-step risk into `danger_map`, and extracts MAP estimated coordinates and confidence levels for hidden ghosts.
-4. **Path Planning (`pathfinding.py -> AStarPathfinder`)**  
-   Runs multi-goal risk-aware A\* over discovered pellets or unexplored frontier cells, penalizing high-danger belief regions and counting safe escape corridors (`count_escape_routes`).
-5. **Action Selection (`ai_agent.py`, `q_learning.py`)**  
-   Selects the optimal direction via hierarchical safety/objective evaluation (evasion → power hunt → safe pellet A\* → frontier exploration), optionally refined by tabular Q-learning.
-6. **Environment Feedback (`q_learning.py`, `analytics.py`)**  
-   Processes pellet, power-pellet, ghost-eat, collision, and proximity rewards (`+10`, `+50`, `+100`, `-200`, `+2`, `-20`) and logs real telemetry for live dashboard and Matplotlib analytics.
+1. **Game Environment (`maze.py`, `pacman.py`, `ghosts.py`, `game.py`)**  
+   Simulates the 21×21 maze, pellet consumption, power-pellet frightened states, smooth sub-tile movement, and four autonomous ghost personalities (Blinky, Pinky, Inky, Clyde).
+2. **Observation System (`game.py -> _build_observation`)**  
+   Enforces strict partial observability by constructing an `Observation` containing only tiles, pellets, walls, and ghosts inside Pac-Man's active line-of-sight FOV.
+3. **Belief-State Estimation (`belief_state.py`)**  
+   Maintains a 21×21 probability grid for each ghost and propagates probability mass across valid corridors during movement.
+4. **Bayesian Inference (`belief_state.py -> BeliefStateTracker.update`)**  
+   Applies Bayes' rule at every observation tick: observed ghosts collapse belief to `1.0`, while empty visible cells suppress probability mass (`FALSE_NEGATIVE_RATE`) and renormalize across unobserved regions.
+5. **Path Planning (`pathfinding.py -> AStarPathfinder`)**  
+   Executes multi-goal risk-aware A\* minimizing `steps + danger_weight * danger_map[r, c]` over discovered pellets or unexplored frontier cells, alongside escape-route branching counts.
+6. **Action Selection (`ai_agent.py`, `q_learning.py`)**  
+   Combines hierarchical decision rules (threat evasion, frightened-ghost hunt, safe pellet A\*, frontier exploration) with optional tabular Q-learning and emits real-time reasoning strings.
+7. **Performance Evaluation (`analytics.py`, `ui_page_analytics.py`)**  
+   Records per-game score, pellets, survival time, exploration %, decision latency, and ghost evasions, enabling live Human vs AI and multi-algorithm comparisons (`Random`, `A* Only`, `POMDP AI`, `POMDP+QL`).
 
 ---
 
-## Project Structure
+## Folder Structure
 
 ```text
 partially-observable-pacman-ai/
 ├── assets/
-│   └── screenshots/          # Application screenshots for documentation
-├── main.py                   # CLI & application entry point
-├── config.py                 # Grid dimensions, theme, speeds, AI & RL hyperparameters
-├── maze.py                   # 21x21 classic Pac-Man maze, pellets, tunnels, topology
-├── pacman.py                 # Pac-Man entity, smooth sub-tile movement & animations
-├── ghosts.py                 # 4 autonomous ghosts (Blinky, Pinky, Inky, Clyde)
-├── ai_agent.py               # Observation dataclass & PartiallyObservableAIAgent
-├── belief_state.py           # Bayesian HMM belief filter & diffused danger map
-├── pathfinding.py            # Risk-aware multi-goal A* & escape route analyzer
-├── q_learning.py             # Modular tabular Q-learning reinforcement learning layer
-├── dashboard.py              # Standalone compact AI observation dashboard component
-├── analytics.py              # Session metrics, algorithm comparison & Matplotlib charts
-├── game.py                   # Pygame simulation loop, partial sensor, audio & UI shell
-├── ui_theme.py               # Futuristic AI lab theme, vector icons & reusable widgets
-├── ui_page_simulation.py     # Two-column Game Simulation & AI Control Center view
-├── ui_pages_ai.py            # AI Brain, Belief State Heatmap & Path Planning views
-├── ui_page_analytics.py      # Interactive Performance Analytics & Algorithm Comparison
-├── ui_pages_info.py          # Overview Dashboard, Settings & About Project views
+│   └── screenshots/          # Real application screenshots
+├── main.py                   # Entry point & CLI options
+├── config.py                 # Maze layout sizing, UI palette, AI & RL constants
+├── maze.py                   # 21x21 maze topology, pellets & tunnels
+├── pacman.py                 # Pac-Man character & animation
+├── ghosts.py                 # 4 autonomous ghost behaviors
+├── ai_agent.py               # Partially Observable AI Agent & telemetry
+├── belief_state.py           # Bayesian HMM belief filter & danger map
+├── pathfinding.py            # Risk-aware A* & escape corridor analysis
+├── q_learning.py             # Modular tabular Q-learning agent
+├── dashboard.py              # Compact AI observation dashboard module
+├── analytics.py              # Metrics tracker & Matplotlib chart generator
+├── game.py                   # Pygame simulation loop, sensor, audio & UI shell
+├── ui_theme.py               # UI theme, vector icons & reusable widgets
+├── ui_page_simulation.py     # Game Simulation & AI Control Center view
+├── ui_pages_ai.py            # AI Brain, Belief State & Path Planning views
+├── ui_page_analytics.py      # Performance Analytics & Benchmark view
+├── ui_pages_info.py          # Overview, Settings & About Project views
 ├── requirements.txt          # Python dependencies
-├── .gitignore                # Git ignore rules
+├── .gitignore                # Git ignore configuration
 └── README.md                 # Project documentation
 ```
 
@@ -140,14 +122,14 @@ partially-observable-pacman-ai/
 
 ## Screenshots
 
-### Main Dashboard (Overview)
-![Main Dashboard](assets/screenshots/overview_dashboard.png)
+### Main Game Screen & Overview
+![Main Game Screen](assets/screenshots/overview_dashboard.png)
 
-### Pac-Man Gameplay & AI Control Center
-![Pac-Man Gameplay](assets/screenshots/pacman_gameplay.png)
+### AI Dashboard & Gameplay
+![AI Dashboard & Gameplay](assets/screenshots/pacman_gameplay.png)
 
-### AI Brain Visualization
-![AI Brain Visualization](assets/screenshots/ai_brain.png)
+### AI Decision-Making (AI Brain Pipeline)
+![AI Decision-Making](assets/screenshots/ai_brain.png)
 
 ### Belief-State Heatmap
 ![Belief-State Heatmap](assets/screenshots/belief_state_heatmap.png)
@@ -160,12 +142,11 @@ partially-observable-pacman-ai/
 
 ---
 
-## Future Improvements
+## Future Scope
 
-- **Approximate POMDP Planners**: Monte Carlo Tree Search over Belief States (POMCP) for multi-step lookahead under uncertainty.
-- **Deep Reinforcement Learning**: Replace tabular Q-learning with Deep Q-Networks (DQN) or PPO operating on belief-tensor inputs.
-- **Cooperative Multi-Agent Ghost AI**: Coordinated ghost encirclement strategies with shared communication constraints.
-- **Curriculum & Custom Maze Editor**: Procedural maze generation and difficulty scaling for robustness benchmarking.
+- **Advanced POMDP Solvers**: Implement POMCP (Monte Carlo Tree Search over belief states) for deeper multi-step lookahead under uncertainty.
+- **Deep Reinforcement Learning**: Scale beyond tabular Q-learning using Deep Q-Networks (DQN) or Actor-Critic architectures fed with belief-state tensors.
+- **Improved Ghost Prediction**: Incorporate learned transition models conditioned on Pac-Man's inferred heading instead of uniform random-walk priors.
 
 ---
 
